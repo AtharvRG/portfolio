@@ -56,8 +56,8 @@ const menuItems: MenuItemData[] = [
   { title: 'Send a Message', subtitle: 'atharv2703123@gmail.com', link: 'mailto:atharv2703123@gmail.com', icon: Mail },
   { title: 'GitHub', subtitle: 'Open Source', link: 'https://github.com/AtharvRG', icon: Github },
   { title: 'X / Twitter', subtitle: 'Thoughts & Updates', link: 'https://x.com/AGachchi', icon: Twitter },
-  { title: 'Upwork', subtitle: 'Hire Me', link: 'https://www.upwork.com/freelancers/~0168dd8f2acf2fa1d9', icon: Briefcase },
-  { title: 'Contra', subtitle: 'Independent Work', link: 'https://contra.com/atharv_rg', icon: Sparkles }
+  { title: 'Linkedin', subtitle: 'Professional Network', link: 'https://www.linkedin.com/in/atharvrgachchi', icon: Briefcase },
+  { title: 'Whatsapp', subtitle: 'Direct Message', link: 'https://api.whatsapp.com/send?phone=917204413709', icon: Sparkles }
 ];
 
 const FlowingRow: React.FC<MenuItemData & { speed?: number }> = ({
@@ -232,7 +232,7 @@ const FlowingRow: React.FC<MenuItemData & { speed?: number }> = ({
       ref={itemRef}
       onClick={handleClick}
       // Added opacity-0 initially
-      className="footer-row-anim opacity-0 relative w-full border-t border-white/20 py-8 md:py-12 overflow-hidden cursor-pointer group cursor-target block"
+      className="footer-row-anim opacity-0 relative w-full border-t border-white/20 py-8 md:py-12 overflow-hidden cursor-pointer group cursor-target cursor-no-morph block"
     >
       <div className="relative z-10 flex justify-between items-center w-full px-4 md:px-12 pointer-events-none">
         <h2 className="font-display text-4xl sm:text-6xl md:text-[6vw] leading-none uppercase tracking-tighter pt-2 text-white">

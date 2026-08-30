@@ -6,8 +6,6 @@ import Image, { StaticImageData } from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLenis } from '@studio-freight/react-lenis';
 import { ArrowUpRight, X } from 'lucide-react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import ShinyText from '../ui/ShinyText';
 import MoiraiImage from '../../app/assets/Moirai.jpg';
 import NudgeImage from '../../app/assets/Nudge.jpg';
@@ -34,25 +32,7 @@ export default function ProjectsShowcase() {
   useEffect(() => { setMounted(true); }, []);
 
   // PROXIMITY SCROLL SNAPPING LOGIC
-  useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
-    
-    const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: containerRef.current,
-        start: "top bottom", // Starts tracking when top of section hits bottom of screen
-        end: "bottom top", // Ends tracking when bottom hits top
-        snap: {
-          snapTo: 0.5, // 0.5 progress = exactly centered in the viewport
-          duration: { min: 0.6, max: 1.2 }, // Smooth snap duration
-          delay: 0.1, // Wait 100ms after the user stops scrolling to snap
-          ease: "power3.inOut"
-        }
-      });
-    }, containerRef);
 
-    return () => ctx.revert();
-  }, []);
 
   useEffect(() => {
     if (activeProject) {
@@ -130,7 +110,7 @@ export default function ProjectsShowcase() {
         <p className="text-[10px] md:text-xs font-sans uppercase tracking-[0.2em] text-zinc-400 mb-2 md:mb-4 mr-8">
           MY PROJECTS
         </p>
-        <ul className="flex flex-col gap-0 items-end">
+        <ul className="flex flex-col gap-0 items-end bg-zinc-900/40 border border-zinc-700/40 backdrop-blur-sm rounded-xl md:rounded-2xl px-3 md:px-6 py-3 md:py-5">
           {projects.map((project) => (
             <li
               key={project.id}

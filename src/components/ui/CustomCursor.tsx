@@ -20,6 +20,7 @@ const CustomCursor: React.FC<TargetCursorProps> = ({
     const arrowWrapperRef = useRef<HTMLDivElement>(null);
 
     const activeTargetRef = useRef<Element | null>(null);
+    const lastNoMorphRef = useRef<Element | null>(null);
     const mousePos = useRef({ x: -100, y: -100 });
     const isReady = useRef(false);
     const [mounted, setMounted] = useState(false);
@@ -83,8 +84,7 @@ const CustomCursor: React.FC<TargetCursorProps> = ({
         gsap.ticker.add(tickerFn);
 
         const handleEnter = (target: Element) => {
-            activeTargetRef.current = target;
-            const rect = target.getBoundingClientRect();
+            const noMorph = target.classList.contains('cursor-no-morph');
 
             // --- RE-ADDED: DISPATCH EVENT FOR CONTACT MARQUEE ---
             const event = new CustomEvent('cursor-enter', { 
@@ -92,6 +92,13 @@ const CustomCursor: React.FC<TargetCursorProps> = ({
                 bubbles: true 
             });
             target.dispatchEvent(event);
+
+            // For cursor-no-morph elements (e.g. contact rows), only fire the
+            // event so the marquee can animate — don't lock/morph the cursor.
+            if (noMorph) return;
+
+            activeTargetRef.current = target;
+            const rect = target.getBoundingClientRect();
 
             // Hide Arrow / Show Outline
             gsap.to(arrow, { scale: 0, opacity: 0, duration: 0.15, ease: "power2.in", overwrite: 'auto' });
@@ -106,17 +113,22 @@ const CustomCursor: React.FC<TargetCursorProps> = ({
             });
         };
 
-        const handleLeave = () => {
-            if (!activeTargetRef.current) return;
-            const target = activeTargetRef.current;
-            activeTargetRef.current = null;
+        const handleLeave = (target?: Element) => {
+            const leaveTarget = target || activeTargetRef.current;
+            if (!leaveTarget) return;
+            const noMorph = leaveTarget.classList.contains('cursor-no-morph');
 
             // --- RE-ADDED: DISPATCH EVENT FOR CONTACT MARQUEE ---
             const event = new CustomEvent('cursor-leave', { 
                 detail: { x: mousePos.current.x, y: mousePos.current.y }, 
                 bubbles: true 
             });
-            target.dispatchEvent(event);
+            leaveTarget.dispatchEvent(event);
+
+            // For cursor-no-morph elements, only fire the event — nothing to restore.
+            if (noMorph) return;
+
+            activeTargetRef.current = null;
 
             // Restore Arrow / Hide Outline
             gsap.to(arrow, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(1.7)", overwrite: 'auto' });
@@ -138,12 +150,33 @@ const CustomCursor: React.FC<TargetCursorProps> = ({
             const actualTarget = target ? (target.closest(targetSelector) || target) : null;
 
             if (actualTarget) {
-                if (activeTargetRef.current !== actualTarget) {
-                    if (activeTargetRef.current) handleLeave();
-                    handleEnter(actualTarget);
+                const noMorph = actualTarget.classList.contains('cursor-no-morph');
+
+                if (noMorph) {
+                    // No-morph targets never set activeTargetRef, so track them
+                    // separately to avoid re-firing cursor-enter every tick.
+                    if (lastNoMorphRef.current !== actualTarget) {
+                        if (activeTargetRef.current) handleLeave();
+                        if (lastNoMorphRef.current) handleLeave(lastNoMorphRef.current);
+                        lastNoMorphRef.current = actualTarget;
+                        handleEnter(actualTarget);
+                    }
+                } else {
+                    if (lastNoMorphRef.current) {
+                        handleLeave(lastNoMorphRef.current);
+                        lastNoMorphRef.current = null;
+                    }
+                    if (activeTargetRef.current !== actualTarget) {
+                        if (activeTargetRef.current) handleLeave();
+                        handleEnter(actualTarget);
+                    }
                 }
-            } else if (activeTargetRef.current) {
-                handleLeave();
+            } else {
+                if (activeTargetRef.current) handleLeave();
+                if (lastNoMorphRef.current) {
+                    handleLeave(lastNoMorphRef.current);
+                    lastNoMorphRef.current = null;
+                }
             }
         };
 
