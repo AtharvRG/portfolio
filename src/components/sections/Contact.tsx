@@ -274,18 +274,19 @@ export default function Contact() {
   const containerRef = useRef<HTMLElement>(null);
   const lenis = useLenis();
   const [time, setTime] = useState("");
-  const [ms, setMs] = useState("");
 
   useEffect(() => {
     let mounted = true;
     const tick = () => {
       if (!mounted) return;
       const now = new Date();
+      // Drop the millisecond display: updating it every 100ms caused 10
+      // re-renders/sec of the whole Contact section. 1s updates are smooth
+      // and the ms counter wasn't readable anyway.
       setTime(now.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" }));
-      setMs(now.getMilliseconds().toString().padStart(3, '0').slice(0, 2));
     };
     tick();
-    const id = window.setInterval(tick, 100);
+    const id = window.setInterval(tick, 1000);
     return () => { mounted = false; clearInterval(id); };
   }, []);
 
@@ -365,7 +366,6 @@ export default function Contact() {
           <div className="overflow-hidden">
             <div className="meta-reveal opacity-0 cursor-target flex items-baseline font-sans text-sm md:text-base uppercase tracking-widest text-zinc-300 tabular-nums w-[120px]">
               <span>{time || "00:00:00"}</span>
-              <span className="text-[10px] text-zinc-400 ml-1 w-[20px]">:{ms || "00"}</span>
             </div>
           </div>
         </div>

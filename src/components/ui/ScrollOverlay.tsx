@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { isSafari } from "../../utils/detectBrowser";
+import { isSafari, isFirefox } from "../../utils/detectBrowser";
 
 export default function ScrollOverlay() {
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -86,8 +86,11 @@ export default function ScrollOverlay() {
   return (
     <div
       ref={overlayRef}
-      // Fixed to background, z-[-40] puts it above WebGL (z-50) but below Content
-      className="fixed inset-0 w-full h-full pointer-events-none bg-black/40 md:backdrop-blur-[6px] z-[-40]"
+      // Fixed to background, z-[-40] puts it above WebGL (z-50) but below Content.
+      // backdrop-blur is disabled on Firefox: a full-viewport fixed backdrop-filter
+      // forces a blur pass over the entire screen every frame, which is one of the
+      // biggest Firefox jank sources. The black/40 tint alone gives the depth.
+      className={`fixed inset-0 w-full h-full pointer-events-none bg-black/40 z-[-40]${isFirefox() ? "" : " md:backdrop-blur-[6px]"}`}
     />
   );
 }

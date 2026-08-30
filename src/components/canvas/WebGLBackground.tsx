@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useEffect } from 'react';
-import { isSafari } from "../../utils/detectBrowser";
+import { isSafari, isFirefox } from "../../utils/detectBrowser";
 
 type GradientStop = { color: string; position: number };
 
@@ -157,6 +157,7 @@ export default function WebGLBackground() {
     const startTimeRef = useRef<number>(0);
 
     const safari = typeof window !== 'undefined' && isSafari();
+    const firefox = typeof window !== 'undefined' && isFirefox();
 
     useEffect(() => {
         if (safari) return; // don't run WebGL setup on Safari
@@ -198,8 +199,13 @@ export default function WebGLBackground() {
 
         const gradientTexture = createGradientTexture(gl, PARAMS.u_gradient);
 
-        // OPTIMIZATION: Hard cap DPR to 0.75 or 0.5. The CSS scales it back up.
-        const getDPR = () => Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 0.5 : 0.75);
+        // OPTIMIZATION: Hard cap DPR. Firefox's WebGL compositor is much
+        // slower than Chrome's, so we render at an even lower resolution
+        // there and let CSS scale it back up (the dithering hides softness).
+        const getDPR = () => {
+            if (window.innerWidth < 768) return 0.5;
+            return firefox ? 0.5 : 0.75;
+        };
 
         // FIX: Cache all uniform locations once instead of looking them up every frame
         const uniforms = {
@@ -264,9 +270,11 @@ export default function WebGLBackground() {
         // FIX: Use performance.now() for stable high-precision timing
         startTimeRef.current = performance.now();
 
-        // FIX: Throttle to ~30fps on mobile to halve GPU work
+        // FIX: Throttle to ~30fps on mobile AND Firefox desktop to halve GPU
+        // work. Firefox's WebGL pipeline can't keep up at 60fps for this
+        // shader, so capping it removes the stutter while staying smooth.
         const isMobile = window.innerWidth < 768;
-        const FRAME_INTERVAL = isMobile ? 1000 / 30 : 0; // 0 = no throttle on desktop
+        const FRAME_INTERVAL = (isMobile || firefox) ? 1000 / 30 : 0;
         let lastFrameTime = 0;
 
         const render = (now: number) => {
@@ -306,7 +314,7 @@ export default function WebGLBackground() {
             document.removeEventListener('visibilitychange', handleVisibility);
             cancelAnimationFrame(animationFrameRef.current);
         };
-    }, [safari]);
+    }, [safari, firefox]);
 
     if (safari) {
         const gradientStops = PARAMS.u_gradient.map(s => `${s.color} ${Math.round(s.position * 100)}%`).join(', ');

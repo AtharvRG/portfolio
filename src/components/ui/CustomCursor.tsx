@@ -55,33 +55,34 @@ const CustomCursor: React.FC<TargetCursorProps> = ({
         gsap.set(blob, { opacity: 0, width: 40, height: 40, borderRadius: "50%", border: "2px solid white" });
         gsap.set(arrow, { opacity: 0 });
 
-        const tickerFn = () => {
-            if (!isReady.current) return;
+        // Lightweight parallax loop: only runs work while a target is active.
+        // Uses a single rAF instead of gsap.ticker to avoid extra overhead.
+        let parallaxRaf = 0;
+        const parallaxLoop = () => {
+            parallaxRaf = requestAnimationFrame(parallaxLoop);
+            if (!isReady.current || !activeTargetRef.current) return;
 
-            if (activeTargetRef.current) {
-                if (!document.contains(activeTargetRef.current)) {
-                    handleLeave();
-                    return;
-                }
-
-                const rect = activeTargetRef.current.getBoundingClientRect();
-                const targetX = rect.left + rect.width / 2;
-                const targetY = rect.top + rect.height / 2;
-
-                const parallaxDistanceX = parallaxOn ? (mousePos.current.x - targetX) * 0.15 : 0;
-                const parallaxDistanceY = parallaxOn ? (mousePos.current.y - targetY) * 0.15 : 0;
-
-                gsap.to(blob, {
-                    x: targetX + parallaxDistanceX,
-                    y: targetY + parallaxDistanceY,
-                    duration: 0.1,
-                    ease: 'none',
-                    overwrite: 'auto'
-                });
+            if (!document.contains(activeTargetRef.current)) {
+                handleLeave();
+                return;
             }
-        };
 
-        gsap.ticker.add(tickerFn);
+            const rect = activeTargetRef.current.getBoundingClientRect();
+            const targetX = rect.left + rect.width / 2;
+            const targetY = rect.top + rect.height / 2;
+
+            const parallaxDistanceX = parallaxOn ? (mousePos.current.x - targetX) * 0.15 : 0;
+            const parallaxDistanceY = parallaxOn ? (mousePos.current.y - targetY) * 0.15 : 0;
+
+            gsap.to(blob, {
+                x: targetX + parallaxDistanceX,
+                y: targetY + parallaxDistanceY,
+                duration: 0.1,
+                ease: 'none',
+                overwrite: 'auto'
+            });
+        };
+        parallaxRaf = requestAnimationFrame(parallaxLoop);
 
         const handleEnter = (target: Element) => {
             const noMorph = target.classList.contains('cursor-no-morph');
@@ -143,44 +144,57 @@ const CustomCursor: React.FC<TargetCursorProps> = ({
             });
         };
 
-        const evaluateCursor = () => {
+        // Event-driven hover detection (replaces the expensive setInterval +
+        // document.elementsFromPoint polling, which forced a layout/hit-test
+        // every 30ms and was the #1 Firefox FPS killer).
+        const resolveTarget = (el: Element | null): Element | null => {
+            if (!el) return null;
+            return el.closest(targetSelector) || (el.matches(targetSelector) ? el : null);
+        };
+
+        const onOver = (e: MouseEvent) => {
             if (!isReady.current) return;
-            const elementsUnder = document.elementsFromPoint(mousePos.current.x, mousePos.current.y);
-            const target = elementsUnder.find(el => el.closest(targetSelector) || el.matches(targetSelector));
-            const actualTarget = target ? (target.closest(targetSelector) || target) : null;
+            const actualTarget = resolveTarget(e.target as Element);
+            if (!actualTarget) return;
+            const noMorph = actualTarget.classList.contains('cursor-no-morph');
 
-            if (actualTarget) {
-                const noMorph = actualTarget.classList.contains('cursor-no-morph');
-
-                if (noMorph) {
-                    // No-morph targets never set activeTargetRef, so track them
-                    // separately to avoid re-firing cursor-enter every tick.
-                    if (lastNoMorphRef.current !== actualTarget) {
-                        if (activeTargetRef.current) handleLeave();
-                        if (lastNoMorphRef.current) handleLeave(lastNoMorphRef.current);
-                        lastNoMorphRef.current = actualTarget;
-                        handleEnter(actualTarget);
-                    }
-                } else {
-                    if (lastNoMorphRef.current) {
-                        handleLeave(lastNoMorphRef.current);
-                        lastNoMorphRef.current = null;
-                    }
-                    if (activeTargetRef.current !== actualTarget) {
-                        if (activeTargetRef.current) handleLeave();
-                        handleEnter(actualTarget);
-                    }
+            if (noMorph) {
+                if (lastNoMorphRef.current !== actualTarget) {
+                    if (activeTargetRef.current) handleLeave();
+                    if (lastNoMorphRef.current) handleLeave(lastNoMorphRef.current);
+                    lastNoMorphRef.current = actualTarget;
+                    handleEnter(actualTarget);
                 }
             } else {
-                if (activeTargetRef.current) handleLeave();
                 if (lastNoMorphRef.current) {
                     handleLeave(lastNoMorphRef.current);
                     lastNoMorphRef.current = null;
                 }
+                if (activeTargetRef.current !== actualTarget) {
+                    if (activeTargetRef.current) handleLeave();
+                    handleEnter(actualTarget);
+                }
             }
         };
 
-        const evalInterval = setInterval(evaluateCursor, 30);
+        const onOut = (e: MouseEvent) => {
+            if (!isReady.current) return;
+            const actualTarget = resolveTarget(e.target as Element);
+            if (!actualTarget) return;
+            const related = resolveTarget(e.relatedTarget as Element | null);
+            // Only leave if we're not moving to another target (or to null).
+            if (related === actualTarget) return;
+
+            const noMorph = actualTarget.classList.contains('cursor-no-morph');
+            if (noMorph) {
+                if (lastNoMorphRef.current === actualTarget) {
+                    handleLeave(lastNoMorphRef.current);
+                    lastNoMorphRef.current = null;
+                }
+            } else if (activeTargetRef.current === actualTarget) {
+                handleLeave();
+            }
+        };
 
         const moveHandler = (e: MouseEvent) => {
             mousePos.current.x = e.clientX;
@@ -213,13 +227,18 @@ const CustomCursor: React.FC<TargetCursorProps> = ({
         window.addEventListener('mousemove', moveHandler, { passive: true });
         window.addEventListener('mousedown', mouseDownHandler);
         window.addEventListener('mouseup', mouseUpHandler);
+        // Use mouseover/mouseout (bubbling) for cheap event-delegated hover
+        // detection instead of polling elementsFromPoint every 30ms.
+        document.addEventListener('mouseover', onOver, { passive: true });
+        document.addEventListener('mouseout', onOut, { passive: true });
 
         return () => {
-            gsap.ticker.remove(tickerFn);
-            clearInterval(evalInterval);
+            cancelAnimationFrame(parallaxRaf);
             window.removeEventListener('mousemove', moveHandler);
             window.removeEventListener('mousedown', mouseDownHandler);
             window.removeEventListener('mouseup', mouseUpHandler);
+            document.removeEventListener('mouseover', onOver);
+            document.removeEventListener('mouseout', onOut);
             document.documentElement.style.cursor = originalCursor;
             document.body.style.cursor = originalCursor;
             const style = document.getElementById('target-cursor-style');
@@ -231,8 +250,8 @@ const CustomCursor: React.FC<TargetCursorProps> = ({
 
     return (
         <div className="fixed inset-0 pointer-events-none z-[99999]">
-            <div ref={blobRef} className="fixed top-0 left-0 border-white pointer-events-none" style={{ willChange: 'transform, width, height, opacity, border-radius' }} />
-            <div ref={arrowWrapperRef} className="fixed top-0 left-0 will-change-transform flex items-center justify-center">
+            <div ref={blobRef} className="fixed top-0 left-0 border-white pointer-events-none" style={{ willChange: 'transform' }} />
+            <div ref={arrowWrapperRef} className="fixed top-0 left-0 flex items-center justify-center" style={{ willChange: 'transform' }}>
                 <svg stroke="black" fill="white" strokeWidth="1" viewBox="0 0 16 16" className="h-7 w-7 -rotate-[70deg] transform drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
                     <path d="M14.082 2.182a.5.5 0 0 1 .103.557L8.528 15.467a.5.5 0 0 1-.917-.007L5.57 10.694.803 8.652a.5.5 0 0 1-.006-.916l12.728-5.657a.5.5 0 0 1 .556.103z" />
                 </svg>

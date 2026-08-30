@@ -31,3 +31,24 @@
 .no-cursor {
   cursor: none !important;
 }
+
+/* Performance: let the browser skip rendering/layout for off-screen sections.
+   This is a big win on long pages in Firefox, which is slower at compositing
+   the mix-blend-difference layers. `contain-intrinsic-size` keeps the
+   scrollbar stable so the page height doesn't jump as sections render. */
+main > div > section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 100vh;
+}
+
+/* Respect reduced-motion: disable the heaviest animations entirely. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

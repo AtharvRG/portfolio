@@ -29,16 +29,36 @@ const ShinyText: React.FC<ShinyTextProps> = ({
     delay = 0
 }) => {
     const [isPaused, setIsPaused] = useState(false);
+    const [isVisible, setIsVisible] = useState(false);
     const progress = useMotionValue(0);
     const elapsedRef = useRef(0);
     const lastTimeRef = useRef<number | null>(null);
     const directionRef = useRef(direction === 'left' ? 1 : -1);
+    const spanRef = useRef<HTMLSpanElement>(null);
+
+    // Pause the animation when the element is off-screen. Each ShinyText
+    // runs its own useAnimationFrame loop; without this, every instance in
+    // the Projects list keeps ticking (and re-rendering) even when scrolled
+    // out of view, which is a steady CPU/GPU drain in Firefox.
+    useEffect(() => {
+        const el = spanRef.current;
+        if (!el || typeof IntersectionObserver === 'undefined') {
+            setIsVisible(true);
+            return;
+        }
+        const io = new IntersectionObserver(
+            (entries) => setIsVisible(entries[0]?.isIntersecting ?? false),
+            { rootMargin: '100px' }
+        );
+        io.observe(el);
+        return () => io.disconnect();
+    }, []);
 
     const animationDuration = speed * 1000;
     const delayDuration = delay * 1000;
 
     useAnimationFrame(time => {
-        if (disabled || isPaused) {
+        if (disabled || isPaused || !isVisible) {
             lastTimeRef.current = null;
             return;
         }
@@ -118,6 +138,7 @@ const ShinyText: React.FC<ShinyTextProps> = ({
 
     return (
         <motion.span
+            ref={spanRef}
             className={`inline-block px-1 py-1 leading-normal ${className}`}
             style={{ ...gradientStyle, backgroundPosition }}
             onMouseEnter={handleMouseEnter}
