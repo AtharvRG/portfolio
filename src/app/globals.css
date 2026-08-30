@@ -27,11 +27,6 @@
   }
 }
 
-/* Custom Cursor Utility */
-.no-cursor {
-  cursor: none !important;
-}
-
 /* Performance: let the browser skip rendering/layout for off-screen sections.
    This is a big win on long pages in Firefox, which is slower at compositing
    the mix-blend-difference layers. `contain-intrinsic-size` keeps the

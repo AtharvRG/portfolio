@@ -14,3 +14,15 @@ export function isFirefox(): boolean {
   if (typeof navigator === 'undefined') return false;
   return /Firefox/.test(navigator.userAgent);
 }
+
+/**
+ * Returns true when the user has requested reduced motion via OS / browser
+ * settings (prefers-reduced-motion: reduce). JS-driven animations (rAF
+ * loops, GSAP tweens, Framer Motion) are NOT covered by the CSS media query
+ * in globals.css, so each animation hotspot must check this explicitly and
+ * skip / freeze its work when it returns true.
+ */
+export function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useEffect } from 'react';
-import { isSafari, isFirefox } from "../../utils/detectBrowser";
+import { isSafari, isFirefox, prefersReducedMotion } from "../../utils/detectBrowser";
 
 type GradientStop = { color: string; position: number };
 
@@ -158,6 +158,7 @@ export default function WebGLBackground() {
 
     const safari = typeof window !== 'undefined' && isSafari();
     const firefox = typeof window !== 'undefined' && isFirefox();
+    const reducedMotion = typeof window !== 'undefined' && prefersReducedMotion();
 
     useEffect(() => {
         if (safari) return; // don't run WebGL setup on Safari
@@ -278,6 +279,16 @@ export default function WebGLBackground() {
         let lastFrameTime = 0;
 
         const render = (now: number) => {
+            // Under prefers-reduced-motion, draw a single static frame and
+            // stop the rAF loop entirely — no continuous GPU work.
+            if (reducedMotion) {
+                gl.uniform2f(uniforms.u_resolution, canvas.width, canvas.height);
+                gl.uniform1f(uniforms.u_time, 0);
+                gl.uniform1f(uniforms.u_scale, getDPR());
+                gl.drawArrays(gl.TRIANGLES, 0, 3);
+                return;
+            }
+
             animationFrameRef.current = requestAnimationFrame(render);
 
             // Throttle on mobile
@@ -314,7 +325,7 @@ export default function WebGLBackground() {
             document.removeEventListener('visibilitychange', handleVisibility);
             cancelAnimationFrame(animationFrameRef.current);
         };
-    }, [safari, firefox]);
+    }, [safari, firefox, reducedMotion]);
 
     if (safari) {
         const gradientStops = PARAMS.u_gradient.map(s => `${s.color} ${Math.round(s.position * 100)}%`).join(', ');

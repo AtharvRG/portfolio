@@ -1,12 +1,22 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useLoad } from "@/context/LoadContext";
+import { isFirefox } from "@/utils/detectBrowser";
 
 export default function Hero() {
   const { isLoaded } = useLoad();
   const containerRef = useRef<HTMLDivElement>(null);
+  // Firefox desktop's compositor is much slower at mix-blend-difference,
+  // especially over a full-screen animated WebGL canvas. Dropping the
+  // blend mode on Firefox removes the per-frame re-composite that causes
+  // the stutter; text falls back to solid white (still readable on the
+  // dark shader background). Chrome/Safari/mobile keep the blend look.
+  const [dropBlend, setDropBlend] = useState(false);
+  useEffect(() => {
+    setDropBlend(isFirefox());
+  }, []);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -44,7 +54,7 @@ export default function Hero() {
       className="relative w-full h-screen flex flex-col justify-center px-4 sm:px-8 md:px-16 lg:px-24 overflow-hidden"
     >
       {/* Top UI */}
-      <div className="absolute top-8 md:top-12 left-4 sm:left-8 md:left-16 lg:left-24 flex justify-between w-[calc(100%-2rem)] sm:w-[calc(100%-4rem)] md:w-[calc(100%-8rem)] lg:w-[calc(100%-12rem)] fade-in-ui mix-blend-difference">
+      <div className={`absolute top-8 md:top-12 left-4 sm:left-8 md:left-16 lg:left-24 flex justify-between w-[calc(100%-2rem)] sm:w-[calc(100%-4rem)] md:w-[calc(100%-8rem)] lg:w-[calc(100%-12rem)] fade-in-ui ${dropBlend ? "" : "mix-blend-difference"}`}>
         <p className="font-sans text-[10px] md:text-xs uppercase tracking-widest text-gray cursor-target">
           Atharv R Gachchi
         </p>
@@ -54,7 +64,7 @@ export default function Hero() {
       </div>
 
       {/* Main Massive Typography - ANTI-CROP LAYOUT */}
-      <div className="flex flex-col justify-center w-full z-10 mix-blend-difference pointer-events-none mt-8 md:mt-0">
+      <div className={`flex flex-col justify-center w-full z-10 ${dropBlend ? "" : "mix-blend-difference"} pointer-events-none mt-8 md:mt-0`}>
 
         {/* Line 1: Left Aligned */}
         <div className="overflow-hidden flex self-start z-30">
@@ -83,7 +93,7 @@ export default function Hero() {
       </div>
 
       {/* Bottom UI */}
-      <div className="absolute bottom-8 md:bottom-12 right-4 sm:right-8 md:right-16 lg:right-24 fade-in-ui mix-blend-difference">
+      <div className={`absolute bottom-8 md:bottom-12 right-4 sm:right-8 md:right-16 lg:right-24 fade-in-ui ${dropBlend ? "" : "mix-blend-difference"}`}>
         <div className="flex items-center gap-3 md:gap-4">
           <div className="w-8 md:w-12 h-[1px] bg-white/50" />
           <p className="cursor-target font-sans text-[10px] md:text-xs uppercase tracking-widest text-white">

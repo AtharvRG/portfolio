@@ -41,11 +41,11 @@ const agno = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://atharv.is-a-good.dev"),
-  title: "Atharv | Creative Developer",
-  description: "A digital portfolio.",
+  title: "AtharvRG :)",
+  description: "Just a Human, trying to achieve the extraordinary",
   openGraph: {
-    title: "Atharv | Creative Developer",
-    description: "A digital portfolio.",
+    title: "AtharvRG :)",
+    description: "Just a Human, trying to achieve the extraordinary",
     url: "https://atharv.is-a-good.dev",
     siteName: "Atharv's Portfolio",
     locale: "en_IN",
@@ -54,8 +54,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Atharv | Creative Developer",
-    description: "A digital portfolio.",
+    title: "AtharvRG :)",
+    description: "Just a Human, trying to achieve the extraordinary",
     creator: "@AGachchi",
     site: "@AGachchi",
     images: ["/og-image.png"],
@@ -75,7 +75,7 @@ export default function RootLayout({
           <SmoothScroll>
             <Preloader />
             <WebGLBackground />
-            <ScrollOverlay /> {/* <--- ADD IT HERE */}
+            <ScrollOverlay /> 
             <CustomCursor />
             <main className="relative z-10 w-full min-h-screen">
               {children}

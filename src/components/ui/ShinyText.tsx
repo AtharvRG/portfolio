@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { motion, useMotionValue, useAnimationFrame, useTransform } from 'framer-motion';
+import { prefersReducedMotion } from '../../utils/detectBrowser';
 
 interface ShinyTextProps {
     text: string;
@@ -58,7 +59,7 @@ const ShinyText: React.FC<ShinyTextProps> = ({
     const delayDuration = delay * 1000;
 
     useAnimationFrame(time => {
-        if (disabled || isPaused || !isVisible) {
+        if (disabled || isPaused || !isVisible || prefersReducedMotion()) {
             lastTimeRef.current = null;
             return;
         }

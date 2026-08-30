@@ -10,7 +10,7 @@ export default function About() {
   const containerRef = useRef<HTMLElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
 
-  const text = "I am a creative digital engineer specializing in building immersive experiences. I blend high-end aesthetic design with flawless technical execution to craft websites that leave a lasting impression.";
+  const text = "I am an engineer with the craft specializing in building immersive experiences. I blend high-end aesthetic design with flawless technical execution to craft moments that leave a lasting impression.";
   const words = text.split(" ");
 
   useEffect(() => {

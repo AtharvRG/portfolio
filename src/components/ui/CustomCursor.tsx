@@ -2,8 +2,9 @@
 
 import React, { useEffect, useRef, useMemo, useState } from 'react';
 import { gsap } from 'gsap';
+import { prefersReducedMotion } from '../../utils/detectBrowser';
 
-export interface TargetCursorProps {
+interface TargetCursorProps {
     targetSelector?: string;
     hideDefaultCursor?: boolean;
     hoverDuration?: number;
@@ -57,10 +58,14 @@ const CustomCursor: React.FC<TargetCursorProps> = ({
 
         // Lightweight parallax loop: only runs work while a target is active.
         // Uses a single rAF instead of gsap.ticker to avoid extra overhead.
+        // Under prefers-reduced-motion the loop is skipped entirely — the
+        // cursor still snaps to targets via gsap.set on enter, just without
+        // the continuous parallax drift.
+        const reducedMotion = prefersReducedMotion();
         let parallaxRaf = 0;
         const parallaxLoop = () => {
             parallaxRaf = requestAnimationFrame(parallaxLoop);
-            if (!isReady.current || !activeTargetRef.current) return;
+            if (reducedMotion || !isReady.current || !activeTargetRef.current) return;
 
             if (!document.contains(activeTargetRef.current)) {
                 handleLeave();
