@@ -62,6 +62,20 @@ export const metadata: Metadata = {
   },
 };
 
+const personSchema = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: "Atharv R Gachchi",
+  url: "https://atharv.is-a-good.dev",
+  description:
+    "I am an engineer with the craft specializing in building immersive experiences. I blend high-end aesthetic design with flawless technical execution to craft moments that leave a lasting impression.",
+  sameAs: [
+    "https://github.com/AtharvRG",
+    "https://www.linkedin.com/in/atharvrgachchi",
+    "https://x.com/AGachchi",
+  ],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -69,6 +83,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <link rel="me" href="https://portfolios.here/atharv-r-gachchi" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(personSchema) }}
+        />
+      </head>
       {/* Added cursor-none to hide default mouse */}
       <body className={`${gambio.className} ${oneMore.variable} ${gambio.variable} ${onceAfter.variable} ${agno.className} `}>
         <LoadProvider>
